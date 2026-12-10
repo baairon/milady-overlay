@@ -589,13 +589,16 @@ mod tests {
         let ctx = egui::Context::default();
         install(&ctx);
         let mut widths = (0.0, 0.0);
-        let _ = ctx.run_ui(Default::default(), |ui| {
+        let mut out = ctx.run_ui(Default::default(), |ui| {
             let p = ui.painter();
             widths = (
                 p.layout_no_wrap("MILADY OVERLAY".into(), mincho(20.0), INK).size().x,
                 p.layout_no_wrap("Camera tracking".into(), hei(13.0), INK).size().x,
             );
         });
+        // No renderer takes the font atlas here, and egui checks that its
+        // uploads are not dropped unhandled.
+        out.textures_delta.clear();
         assert!(widths.0 > 80.0 && widths.1 > 50.0, "text measured {widths:?} points wide");
     }
 }
