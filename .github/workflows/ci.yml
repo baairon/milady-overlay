@@ -51,7 +51,7 @@ jobs:
           - name: Linux x64
             os: ubuntu-24.04
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -65,8 +65,10 @@ jobs:
       - run: cargo clippy --all-targets --locked -- -D warnings
       - run: cargo build --release --locked
         id: build
-      # The unit tests need no camera, display or network.
-      - run: cargo test --release --locked --no-fail-fast
+      # The unit tests need no camera, display or network. They run in the
+      # debug profile: the release profile aborts on panic, so testing it would
+      # build every dependency a second time with full LTO.
+      - run: cargo test --locked --no-fail-fast
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
 
   msrv:
