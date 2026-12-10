@@ -8,7 +8,7 @@ use objc2::{MainThreadMarker, rc::Retained};
 use objc2_app_kit::{NSEvent, NSPopUpMenuWindowLevel, NSScreen, NSView, NSWindowCollectionBehavior};
 use objc2_core_foundation::{CFData, CGRect};
 use objc2_core_graphics::{
-    CGBitmapInfo, CGColorRenderingIntent, CGColorSpace, CGDataProvider, CGImage, CGImageAlphaInfo,
+    CGBitmapInfo, CGColorRenderingIntent, CGColorSpace, CGDataProvider, CGImage, CGImageAlphaInfo, CGImageByteOrderInfo,
 };
 use winit::{
     dpi::{PhysicalPosition, PhysicalSize},
@@ -160,7 +160,7 @@ impl Surface {
         let data = CFData::from_bytes(&px[..(w * h * 4) as usize]);
         let provider = CGDataProvider::with_cf_data(Some(&data));
         let space = CGColorSpace::new_device_rgb();
-        let info = CGBitmapInfo(CGBitmapInfo::ByteOrder32Little.0 | CGImageAlphaInfo::PremultipliedFirst.0);
+        let info = CGBitmapInfo(CGImageByteOrderInfo::Order32Little.0 | CGImageAlphaInfo::PremultipliedFirst.0);
         let image = unsafe {
             CGImage::new(
                 w as usize,

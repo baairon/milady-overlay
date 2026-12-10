@@ -88,7 +88,7 @@ fn to_bgrx(format: FrameFormat, data: &[u8], w: usize, h: usize, f: &mut Frame) 
             return f.px.len() == dw * dh * 4;
         }
         FrameFormat::YUYV if data.len() >= n * 2 => {
-            for q in data[..n * 2].chunks_exact(4) {
+            for q in data[..n * 2].as_chunks::<4>().0 {
                 f.px.extend(yuv(q[0], q[1], q[3]));
                 f.px.extend(yuv(q[2], q[1], q[3]));
             }
@@ -108,12 +108,12 @@ fn to_bgrx(format: FrameFormat, data: &[u8], w: usize, h: usize, f: &mut Frame) 
             }
         }
         FrameFormat::RAWRGB if data.len() >= n * 3 => {
-            for p in data[..n * 3].chunks_exact(3) {
+            for p in data[..n * 3].as_chunks::<3>().0 {
                 f.px.extend([p[2], p[1], p[0], 255]);
             }
         }
         FrameFormat::RAWBGR if data.len() >= n * 3 => {
-            for p in data[..n * 3].chunks_exact(3) {
+            for p in data[..n * 3].as_chunks::<3>().0 {
                 f.px.extend([p[0], p[1], p[2], 255]);
             }
         }
@@ -191,7 +191,7 @@ impl Net {
                 .with_input_fact(0, f32::fact([1, 3, SIZE, SIZE]).into())?
                 .into_optimized()?
                 .into_runnable()?;
-            Ok(plan.into())
+            Ok(plan)
         };
         Ok(Net { plan: load().map_err(|e| e.to_string())? })
     }
