@@ -1,0 +1,176 @@
+name: Release
+
+# Runs only when a version tag is pushed. Tags are created by hand after a
+# release is approved; nothing here creates or moves a tag. The release is
+# left as a draft, so its notes are written and published by hand.
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  verify:
+    name: Verify tag
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: version
+        name: Tag matches Cargo.toml
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match Cargo.toml version $version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  windows:
+    name: Windows x64
+    needs: verify
+    runs-on: windows-2025
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release --locked
+      - name: Package
+        shell: bash
+        run: |
+          set -euo pipefail
+          name="milady-overlay-$VERSION-windows-x64"
+          mkdir -p "dist/$name"
+          cp target/release/milady-overlay.exe LICENSE README.md "dist/$name/"
+          mkdir -p "dist/$name/licenses"
+          cp assets/remilia/Remilia-Mincho-OFL.txt "dist/$name/licenses/"
+          cp assets/openseeface/LICENSE "dist/$name/licenses/OpenSeeFace-LICENSE"
+          cd dist && 7z a -tzip "$name.zip" "$name" > /dev/null
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-windows
+          path: dist/*.zip
+          if-no-files-found: error
+
+  macos:
+    name: macOS universal
+    needs: verify
+    runs-on: macos-15
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release --locked --target aarch64-apple-darwin
+      - run: cargo build --release --locked --target x86_64-apple-darwin
+      # An app bundle, so macOS can ask for the camera (NSCameraUsageDescription)
+      # and keep it out of the Dock (LSUIElement). It is signed ad hoc only, so
+      # the first launch needs right-click, Open.
+      - name: Bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="dist/Milady Overlay.app"
+          mkdir -p "$app/Contents/MacOS"
+          lipo -create -output "$app/Contents/MacOS/milady-overlay" \
+            target/aarch64-apple-darwin/release/milady-overlay \
+            target/x86_64-apple-darwin/release/milady-overlay
+          cat > "$app/Contents/Info.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleName</key><string>Milady Overlay</string>
+            <key>CFBundleDisplayName</key><string>Milady Overlay</string>
+            <key>CFBundleIdentifier</key><string>milady.overlay</string>
+            <key>CFBundleExecutable</key><string>milady-overlay</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleVersion</key><string>$VERSION</string>
+            <key>CFBundleShortVersionString</key><string>$VERSION</string>
+            <key>LSMinimumSystemVersion</key><string>11.0</string>
+            <key>LSUIElement</key><true/>
+            <key>NSHighResolutionCapable</key><true/>
+            <key>NSCameraUsageDescription</key><string>The camera drives the avatar's face. Frames never leave this Mac.</string>
+          </dict>
+          </plist>
+          EOF
+          plutil -lint "$app/Contents/Info.plist"
+          codesign --force --deep --sign - "$app"
+          cp LICENSE README.md dist/
+          mkdir -p dist/licenses
+          cp assets/remilia/Remilia-Mincho-OFL.txt dist/licenses/
+          cp assets/openseeface/LICENSE dist/licenses/OpenSeeFace-LICENSE
+          name="milady-overlay-$VERSION-macos-universal"
+          cd dist && ditto -c -k --keepParent "Milady Overlay.app" "$name.zip" && zip -qr "$name.zip" LICENSE README.md licenses
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-macos
+          path: dist/*.zip
+          if-no-files-found: error
+
+  linux:
+    name: Linux x64
+    needs: verify
+    # The oldest supported runner, so the binary runs on older glibc too.
+    runs-on: ubuntu-22.04
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: sudo apt-get update && sudo apt-get install -y libclang-dev pkg-config
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release --locked
+      - name: Package
+        shell: bash
+        run: |
+          set -euo pipefail
+          name="milady-overlay-$VERSION-linux-x64"
+          mkdir -p "dist/$name"
+          cp target/release/milady-overlay LICENSE README.md "dist/$name/"
+          mkdir -p "dist/$name/licenses"
+          cp assets/remilia/Remilia-Mincho-OFL.txt "dist/$name/licenses/"
+          cp assets/openseeface/LICENSE "dist/$name/licenses/OpenSeeFace-LICENSE"
+          cd dist && tar -czf "$name.tar.gz" "$name"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-linux
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  release:
+    name: Draft release
+    needs: [verify, windows, macos, linux]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum *.zip *.tar.gz | tee SHA256SUMS
+      - name: Draft
+        run: |
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag \
+            --title "Milady Overlay $VERSION" --notes "Milady Overlay $VERSION" \
+            dist/*.zip dist/*.tar.gz dist/SHA256SUMS

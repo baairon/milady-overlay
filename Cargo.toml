@@ -1,0 +1,73 @@
+[package]
+name = "milady-overlay"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+description = "Any Milady as a face-tracked Live2D avatar on the desktop, for Windows, macOS and Linux."
+repository = "https://github.com/baairon/milady-overlay"
+publish = false
+
+[dependencies]
+bytemuck = "1"
+egui = { version = "0.38", default-features = false, features = ["default_fonts"] }
+egui-wgpu = { version = "0.38", default-features = false }
+egui-winit = { version = "0.38", default-features = false }
+libloading = "0.9"
+md-5 = "0.11"
+miniz_oxide = "0.8"
+png = "0.18"
+pollster = "1"
+sha2 = "0.11"
+wgpu = "30"
+winit = "0.30"
+
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+tray-icon = "0.28"
+
+[target.'cfg(windows)'.dependencies]
+ureq = { version = "3", default-features = false, features = ["native-tls"] }
+
+[target.'cfg(windows)'.dependencies.windows]
+version = "0.62"
+features = [
+  "AI_MachineLearning",
+  "Foundation_Collections",
+  "Win32_Graphics_Dwm",
+  "Win32_Graphics_Gdi",
+  "Win32_Media_MediaFoundation",
+  "Win32_System_Com",
+  "Win32_System_Console",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Threading",
+  "Win32_System_WinRT",
+  "Win32_System_WinRT_ML",
+  "Win32_UI_HiDpi",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_WindowsAndMessaging",
+]
+
+[target.'cfg(not(windows))'.dependencies]
+nokhwa = { version = "0.10", default-features = false, features = ["input-native"] }
+tract-linalg = { version = "0.23", features = ["multithread-mm"] }
+tract-onnx = "0.23"
+zune-jpeg = "0.5"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", features = ["NSResponder", "NSView", "NSWindow", "NSScreen", "NSEvent", "NSGraphics"] }
+objc2-core-foundation = { version = "0.3", features = ["CFCGTypes"] }
+objc2-core-graphics = { version = "0.3", features = ["CGImage", "CGDataProvider", "CGColorSpace"] }
+objc2-foundation = { version = "0.3", features = ["NSArray", "NSGeometry"] }
+objc2-quartz-core = { version = "0.3", features = ["CALayer"] }
+ureq = { version = "3", default-features = false, features = ["native-tls"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+tray-icon = { version = "0.28", default-features = false, features = ["ksni"] }
+ureq = { version = "3", default-features = false, features = ["rustls", "platform-verifier"] }
+x11rb = { version = "0.13", features = ["image", "shape"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
