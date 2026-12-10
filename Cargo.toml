@@ -5,6 +5,7 @@ edition = "2024"
 rust-version = "1.95"
 description = "Any Milady as a face-tracked Live2D avatar on the desktop, for Windows, macOS and Linux."
 repository = "https://github.com/baairon/milady-overlay"
+license-file = "LICENSE"
 publish = false
 
 [dependencies]

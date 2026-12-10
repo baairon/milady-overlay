@@ -8,7 +8,8 @@
   <a href="#install">Install</a> ·
   <a href="#use">Use</a> ·
   <a href="#privacy">Privacy</a> ·
-  <a href="#build">Build</a>
+  <a href="#build">Build</a> ·
+  <a href="#license">License</a>
 </p>
 
 <p align="center"><img src="assets/readme/panel.png" alt="The panel: a token field with Load, toggles, camera and size, and a specs table" width="320"></p>
@@ -53,3 +54,12 @@ cargo build --release
 ```
 
 The app lands in `target/release`. On Linux, install two build tools first: `sudo apt install libclang-dev pkg-config` on Debian or Ubuntu.
+
+<a id="license"></a>
+<img src="assets/readme/license.png" alt="License" width="840">
+
+Milady Overlay is under the Viral Public License, see [LICENSE](LICENSE), the same license Remilia copylefts every Milady Maker asset under.
+
+The look comes from Remilia's RemiliaNET pages and Miladycraft launcher. The star mark, the Hei face and Remilia Mincho are kept in `assets/remilia`, and Remilia Mincho is under the [SIL Open Font License](assets/remilia/Remilia-Mincho-OFL.txt).
+
+The Live2D Cubism Core is downloaded from Live2D under the Live2D Proprietary Software License and is not part of this repository. The face tracking models come from OpenSeeFace under the [BSD 2-Clause license](assets/openseeface/LICENSE).
